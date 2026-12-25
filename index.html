@@ -256,15 +256,19 @@ function analyse(text){
     if(events.length){timeline();render()}
   },20);
 }
+const read=f=>f.name.endsWith('.gz')
+  ?new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text()
+  :f.text();
 async function load(files){
   if(!files.length)return;
   $('status').textContent='Reading…';
   $('src').value='';
-  analyse((await Promise.all([...files].map(f=>f.text()))).join('\n'));
+  try{analyse((await Promise.all([...files].map(read))).join('\n'))}
+  catch{$('status').textContent='Could not read the file.'}
 }
 const isPublic=ip=>!/^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|::$|fe80:|f[cd])/i.test(ip);
 
-$('go').onclick=()=>analyse($('src').value);
+$('go').onclick=()=>{const v=$('src').value;if(v.trim())analyse(v)};
 $('file').onchange=e=>load(e.target.files);
 document.addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});
 document.addEventListener('dragleave',()=>$('drop').classList.remove('over'));
